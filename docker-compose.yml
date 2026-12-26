@@ -1,0 +1,222 @@
+name: staywise
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: staywise-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_SUPERUSER:-staywise_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:-change_me_pg_admin}
+      POSTGRES_DB: postgres
+      IDENTITY_DB_NAME: ${IDENTITY_DB_NAME:-identity_db}
+      IDENTITY_DB_USER: ${IDENTITY_DB_USER:-identity_user}
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:-change_me_identity}
+      CATALOG_DB_NAME: ${CATALOG_DB_NAME:-catalog_db}
+      CATALOG_DB_USER: ${CATALOG_DB_USER:-catalog_user}
+      CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD:-change_me_catalog}
+      SEARCH_DB_NAME: ${SEARCH_DB_NAME:-search_db}
+      SEARCH_DB_USER: ${SEARCH_DB_USER:-search_user}
+      SEARCH_DB_PASSWORD: ${SEARCH_DB_PASSWORD:-change_me_search}
+      AVAILABILITY_DB_NAME: ${AVAILABILITY_DB_NAME:-availability_db}
+      AVAILABILITY_DB_USER: ${AVAILABILITY_DB_USER:-availability_user}
+      AVAILABILITY_DB_PASSWORD: ${AVAILABILITY_DB_PASSWORD:-change_me_availability}
+      PRICING_DB_NAME: ${PRICING_DB_NAME:-pricing_db}
+      PRICING_DB_USER: ${PRICING_DB_USER:-pricing_user}
+      PRICING_DB_PASSWORD: ${PRICING_DB_PASSWORD:-change_me_pricing}
+      BOOKING_DB_NAME: ${BOOKING_DB_NAME:-booking_db}
+      BOOKING_DB_USER: ${BOOKING_DB_USER:-booking_user}
+      BOOKING_DB_PASSWORD: ${BOOKING_DB_PASSWORD:-change_me_booking}
+      PAYMENT_DB_NAME: ${PAYMENT_DB_NAME:-payment_db}
+      PAYMENT_DB_USER: ${PAYMENT_DB_USER:-payment_user}
+      PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:-change_me_payment}
+      NOTIFICATION_DB_NAME: ${NOTIFICATION_DB_NAME:-notification_db}
+      NOTIFICATION_DB_USER: ${NOTIFICATION_DB_USER:-notification_user}
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-change_me_notification}
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - staywise-net
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: staywise-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-staywise_mq}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-change_me_mq}
+    ports:
+      - "127.0.0.1:${RABBITMQ_AMQP_HOST_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_MGMT_HOST_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_running && rabbitmq-diagnostics -q check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+    networks:
+      - staywise-net
+
+  rabbitmq-init:
+    image: rabbitmq:3.13-management-alpine
+    container_name: staywise-rabbitmq-init
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-staywise_mq}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-change_me_mq}
+    volumes:
+      - ./infrastructure/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+    entrypoint:
+      - sh
+      - -c
+      - |
+        rabbitmqadmin -H rabbitmq -P 15672 \
+          -u "$${RABBITMQ_DEFAULT_USER}" -p "$${RABBITMQ_DEFAULT_PASS}" \
+          import /etc/rabbitmq/definitions.json
+    restart: "no"
+    networks:
+      - staywise-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: staywise-redis
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--requirepass", "${REDIS_PASSWORD:-change_me_redis}"]
+    ports:
+      - "127.0.0.1:${REDIS_HOST_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+      - ./infrastructure/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a $${REDIS_PASSWORD:-change_me_redis} --no-auth-warning ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-change_me_redis}
+    networks:
+      - staywise-net
+
+  identity-service:
+    build:
+      context: ./services/identity-service
+    container_name: staywise-identity
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: "3001"
+      DATABASE_URL: postgres://${IDENTITY_DB_USER:-identity_user}:${IDENTITY_DB_PASSWORD:-change_me_identity}@postgres:5432/${IDENTITY_DB_NAME:-identity_db}
+      JWT_SECRET: ${JWT_SECRET:-change_me_jwt_secret_at_least_32_chars}
+      JWT_ISSUER: ${JWT_ISSUER:-staywise-identity}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-staywise-api}
+      ACCESS_TOKEN_TTL_SECONDS: ${ACCESS_TOKEN_TTL_SECONDS:-900}
+      REFRESH_TOKEN_TTL_DAYS: ${REFRESH_TOKEN_TTL_DAYS:-7}
+      SEED_USER_PASSWORD: ${SEED_USER_PASSWORD:-StayWise123!}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/health/ready >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - staywise-net
+
+  hotel-catalog-service:
+    build:
+      context: ./services/hotel-catalog-service
+    container_name: staywise-catalog
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      PORT: "8081"
+      DATABASE_URL: postgres://${CATALOG_DB_USER:-catalog_user}:${CATALOG_DB_PASSWORD:-change_me_catalog}@postgres:5432/${CATALOG_DB_NAME:-catalog_db}
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-staywise_mq}:${RABBITMQ_DEFAULT_PASS:-change_me_mq}@rabbitmq:5672/
+      RABBITMQ_EXCHANGE: ${RABBITMQ_EXCHANGE:-staywise.events}
+      JWT_SECRET: ${JWT_SECRET:-change_me_jwt_secret_at_least_32_chars}
+      JWT_ISSUER: ${JWT_ISSUER:-staywise-identity}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-staywise-api}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-change_me_internal_token_32_chars}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/health/ready >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - staywise-net
+
+  search-service:
+    build:
+      context: ./services/search-service
+    container_name: staywise-search
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      PORT: "8082"
+      DATABASE_URL: postgres://${SEARCH_DB_USER:-search_user}:${SEARCH_DB_PASSWORD:-change_me_search}@postgres:5432/${SEARCH_DB_NAME:-search_db}
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-staywise_mq}:${RABBITMQ_DEFAULT_PASS:-change_me_mq}@rabbitmq:5672/
+      RABBITMQ_EXCHANGE: ${RABBITMQ_EXCHANGE:-staywise.events}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8082/health/ready >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - staywise-net
+
+  api-gateway:
+    build:
+      context: ./apps/api-gateway
+    container_name: staywise-gateway
+    depends_on:
+      redis:
+        condition: service_healthy
+      identity-service:
+        condition: service_healthy
+      hotel-catalog-service:
+        condition: service_healthy
+      search-service:
+        condition: service_healthy
+    environment:
+      PORT: "8080"
+      REDIS_URL: redis://:${REDIS_PASSWORD:-change_me_redis}@redis:6379
+      IDENTITY_SERVICE_URL: http://identity-service:3001
+      CATALOG_SERVICE_URL: http://hotel-catalog-service:8081
+      SEARCH_SERVICE_URL: http://search-service:8082
+      JWT_SECRET: ${JWT_SECRET:-change_me_jwt_secret_at_least_32_chars}
+      JWT_ISSUER: ${JWT_ISSUER:-staywise-identity}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-staywise-api}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-120}
+      RATE_LIMIT_WINDOW_SECONDS: ${RATE_LIMIT_WINDOW_SECONDS:-60}
+    ports:
+      - "127.0.0.1:${API_GATEWAY_HOST_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health/ready >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - staywise-net
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  redis_data:
+
+networks:
+  staywise-net:
+    name: staywise-net
+    driver: bridge

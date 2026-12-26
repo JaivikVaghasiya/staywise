@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "catalog.room_type.created / catalog.room_type.updated (v1)",
+  "type": "object",
+  "required": ["roomTypeId", "hotelId", "name", "maxAdults", "maxChildren", "amenities", "imageUrls", "status"],
+  "properties": {
+    "roomTypeId": { "type": "string", "format": "uuid" },
+    "hotelId": { "type": "string", "format": "uuid" },
+    "name": { "type": "string" },
+    "description": { "type": "string" },
+    "maxAdults": { "type": "integer", "minimum": 1 },
+    "maxChildren": { "type": "integer", "minimum": 0 },
+    "bedType": { "type": "string" },
+    "amenities": { "type": "array", "items": { "type": "string" } },
+    "imageUrls": { "type": "array", "items": { "type": "string" } },
+    "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"] }
+  }
+}

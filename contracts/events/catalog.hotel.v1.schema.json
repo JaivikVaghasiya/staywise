@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "catalog.hotel.published / catalog.hotel.updated (v1)",
+  "type": "object",
+  "required": ["hotelId", "name", "propertyType", "city", "country", "addressLine", "starRating", "amenities", "imageUrls", "status", "cancellationFreeHours"],
+  "properties": {
+    "hotelId": { "type": "string", "format": "uuid" },
+    "name": { "type": "string" },
+    "description": { "type": "string" },
+    "propertyType": { "type": "string", "enum": ["HOTEL", "RESORT", "APARTMENT", "HOSTEL", "VILLA"] },
+    "city": { "type": "string" },
+    "state": { "type": "string" },
+    "country": { "type": "string" },
+    "addressLine": { "type": "string" },
+    "postalCode": { "type": "string" },
+    "starRating": { "type": "integer", "minimum": 1, "maximum": 5 },
+    "amenities": { "type": "array", "items": { "type": "string" } },
+    "imageUrls": { "type": "array", "items": { "type": "string" } },
+    "cancellationFreeHours": { "type": "integer", "minimum": 0 },
+    "status": { "type": "string", "enum": ["DRAFT", "PUBLISHED", "ARCHIVED"] },
+    "publishedAt": { "type": ["string", "null"], "format": "date-time" }
+  }
+}

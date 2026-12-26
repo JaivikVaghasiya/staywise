@@ -1,0 +1,70 @@
+{
+  "vhosts": [
+    { "name": "/" }
+  ],
+  "exchanges": [
+    {
+      "name": "staywise.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "staywise.dlx",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "search.catalog-events",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "search.catalog-events.retry",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "search.catalog-events"
+      }
+    },
+    {
+      "name": "search.catalog-events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    }
+  ],
+  "bindings": [
+    {
+      "source": "staywise.events",
+      "vhost": "/",
+      "destination": "search.catalog-events",
+      "destination_type": "queue",
+      "routing_key": "catalog.#",
+      "arguments": {}
+    },
+    {
+      "source": "staywise.dlx",
+      "vhost": "/",
+      "destination": "search.catalog-events.dlq",
+      "destination_type": "queue",
+      "routing_key": "search.catalog-events.dlq",
+      "arguments": {}
+    }
+  ]
+}

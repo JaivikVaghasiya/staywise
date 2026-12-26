@@ -1,0 +1,81 @@
+openapi: 3.1.0
+info:
+  title: StayWise Hotel Catalog Service API
+  version: 1.0.0
+servers:
+  - url: http://127.0.0.1:8080
+paths:
+  /api/v1/hotels:
+    post:
+      summary: Create a draft hotel (HOTEL_MANAGER or ADMIN)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "201": { description: Hotel created }
+        "401": { description: Unauthorized }
+        "403": { description: Forbidden }
+  /api/v1/hotels/{hotelId}:
+    get:
+      summary: Get a published hotel (or draft if owner/admin)
+      parameters:
+        - name: hotelId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Hotel with room types }
+        "404": { description: Not found }
+    patch:
+      summary: Update hotel details (owner manager or ADMIN)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: hotelId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Hotel updated }
+        "403": { description: Forbidden }
+  /api/v1/hotels/{hotelId}/publish:
+    post:
+      summary: Publish hotel (requires at least one active room type)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: hotelId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Hotel published }
+        "409": { description: No active room types or archived }
+  /api/v1/hotels/{hotelId}/room-types:
+    post:
+      summary: Create a room type for a hotel
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: hotelId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201": { description: Room type created }
+  /api/v1/hotels/{hotelId}/room-types/{roomTypeId}:
+    patch:
+      summary: Update a room type
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: hotelId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: roomTypeId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Room type updated }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
