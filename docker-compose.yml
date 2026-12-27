@@ -177,6 +177,60 @@ services:
     networks:
       - staywise-net
 
+  availability-service:
+    build:
+      context: .
+      dockerfile: services/availability-service/Dockerfile
+    container_name: staywise-availability
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      hotel-catalog-service:
+        condition: service_healthy
+    environment:
+      HTTP_PORT: "8083"
+      GRPC_PORT: "50051"
+      DATABASE_URL: postgres://${AVAILABILITY_DB_USER:-availability_user}:${AVAILABILITY_DB_PASSWORD:-change_me_availability}@postgres:5432/${AVAILABILITY_DB_NAME:-availability_db}
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-staywise_mq}:${RABBITMQ_DEFAULT_PASS:-change_me_mq}@rabbitmq:5672/
+      RABBITMQ_EXCHANGE: ${RABBITMQ_EXCHANGE:-staywise.events}
+      CATALOG_SERVICE_URL: http://hotel-catalog-service:8081
+      JWT_SECRET: ${JWT_SECRET:-change_me_jwt_secret_at_least_32_chars}
+      JWT_ISSUER: ${JWT_ISSUER:-staywise-identity}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-staywise-api}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-change_me_internal_token_32_chars}
+      PROTO_PATH: /app/contracts/proto/availability/v1/availability.proto
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8083/health/ready >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - staywise-net
+
+  pricing-service:
+    build:
+      context: .
+      dockerfile: services/pricing-service/Dockerfile
+    container_name: staywise-pricing
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      HTTP_PORT: "8084"
+      GRPC_PORT: "50052"
+      DATABASE_URL: postgres://${PRICING_DB_USER:-pricing_user}:${PRICING_DB_PASSWORD:-change_me_pricing}@postgres:5432/${PRICING_DB_NAME:-pricing_db}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-change_me_internal_token_32_chars}
+      PROTO_PATH: /app/contracts/proto/pricing/v1/pricing.proto
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8084/health/ready >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - staywise-net
+
   api-gateway:
     build:
       context: ./apps/api-gateway
@@ -190,12 +244,15 @@ services:
         condition: service_healthy
       search-service:
         condition: service_healthy
+      availability-service:
+        condition: service_healthy
     environment:
       PORT: "8080"
       REDIS_URL: redis://:${REDIS_PASSWORD:-change_me_redis}@redis:6379
       IDENTITY_SERVICE_URL: http://identity-service:3001
       CATALOG_SERVICE_URL: http://hotel-catalog-service:8081
       SEARCH_SERVICE_URL: http://search-service:8082
+      AVAILABILITY_SERVICE_URL: http://availability-service:8083
       JWT_SECRET: ${JWT_SECRET:-change_me_jwt_secret_at_least_32_chars}
       JWT_ISSUER: ${JWT_ISSUER:-staywise-identity}
       JWT_AUDIENCE: ${JWT_AUDIENCE:-staywise-api}

@@ -179,6 +179,9 @@ export function buildGateway({ config, logger, rateLimiter, checkReady }: Gatewa
   app.get("/api/v1/hotels/search", searchProxy);
 
   const catalogProxy = proxy(config.CATALOG_SERVICE_URL);
+  const availabilityProxy = proxy(config.AVAILABILITY_SERVICE_URL);
+  app.put("/api/v1/hotels/:hotelId/room-types/:roomTypeId/inventory", requireJwt, availabilityProxy);
+  app.get("/api/v1/hotels/:hotelId/room-types/:roomTypeId/inventory", requireJwt, availabilityProxy);
   app.get("/api/v1/hotels/:hotelId", catalogProxy);
   app.post("/api/v1/hotels", requireJwt, catalogProxy);
   app.patch("/api/v1/hotels/:hotelId", requireJwt, catalogProxy);

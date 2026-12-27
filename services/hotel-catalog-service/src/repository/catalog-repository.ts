@@ -276,7 +276,7 @@ export class CatalogRepository {
   async getBookingSnapshot(hotelId: string, roomTypeId: string): Promise<BookingSnapshot> {
     const res = await this.pool.query(
       `SELECT h.id AS hotel_id, h.name AS hotel_name, h.city, h.country, h.address_line, h.status AS hotel_status,
-              rt.id AS room_type_id, rt.name AS room_type_name, rt.max_adults, rt.max_children,
+              h.manager_id, rt.id AS room_type_id, rt.name AS room_type_name, rt.max_adults, rt.max_children,
               rt.status AS room_type_status, h.cancellation_free_hours
        FROM hotels h
        JOIN room_types rt ON rt.hotel_id = h.id
@@ -302,6 +302,7 @@ export class CatalogRepository {
       maxChildren: r.max_children as number,
       roomTypeStatus,
       cancellationFreeHours: r.cancellation_free_hours as number,
+      managerId: r.manager_id as string,
       bookable: hotelStatus === "PUBLISHED" && roomTypeStatus === "ACTIVE",
     };
   }

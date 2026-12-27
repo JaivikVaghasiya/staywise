@@ -71,6 +71,7 @@ export interface BookingSnapshot {
   maxChildren: number;
   roomTypeStatus: RoomTypeStatus;
   cancellationFreeHours: number;
+  managerId: string;
   bookable: boolean;
 }
 

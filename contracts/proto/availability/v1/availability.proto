@@ -1,0 +1,82 @@
+syntax = "proto3";
+
+package staywise.availability.v1;
+
+service AvailabilityService {
+  rpc CheckAvailability(CheckAvailabilityRequest) returns (CheckAvailabilityResponse);
+  rpc HoldRooms(HoldRoomsRequest) returns (ReservationResponse);
+  rpc ConfirmHold(ConfirmHoldRequest) returns (ReservationResponse);
+  rpc ReleaseReservation(ReleaseReservationRequest) returns (ReservationResponse);
+  rpc GetReservationStatus(GetReservationStatusRequest) returns (ReservationResponse);
+}
+
+enum ReservationStatus {
+  RESERVATION_STATUS_UNSPECIFIED = 0;
+  RESERVATION_STATUS_HELD = 1;
+  RESERVATION_STATUS_CONFIRMED = 2;
+  RESERVATION_STATUS_RELEASED = 3;
+  RESERVATION_STATUS_EXPIRED = 4;
+}
+
+message RoomAvailabilityQuery {
+  string hotel_id = 1;
+  string room_type_id = 2;
+}
+
+message CheckAvailabilityRequest {
+  repeated RoomAvailabilityQuery items = 1;
+  string check_in = 2;
+  string check_out = 3;
+  int32 quantity = 4;
+}
+
+message RoomAvailabilityResult {
+  string hotel_id = 1;
+  string room_type_id = 2;
+  bool available = 3;
+  int32 min_available_rooms = 4;
+}
+
+message CheckAvailabilityResponse {
+  repeated RoomAvailabilityResult results = 1;
+}
+
+message HoldRoomsRequest {
+  string operation_id = 1;
+  string booking_id = 2;
+  string hotel_id = 3;
+  string room_type_id = 4;
+  string check_in = 5;
+  string check_out = 6;
+  int32 quantity = 7;
+  int32 ttl_seconds = 8;
+}
+
+message ConfirmHoldRequest {
+  string operation_id = 1;
+  string reservation_id = 2;
+}
+
+message ReleaseReservationRequest {
+  string operation_id = 1;
+  string reservation_id = 2;
+  string reason = 3;
+}
+
+message GetReservationStatusRequest {
+  string reservation_id = 1;
+  string operation_id = 2;
+}
+
+message ReservationResponse {
+  string reservation_id = 1;
+  string booking_id = 2;
+  string hotel_id = 3;
+  string room_type_id = 4;
+  string check_in = 5;
+  string check_out = 6;
+  int32 quantity = 7;
+  ReservationStatus status = 8;
+  string expires_at = 9;
+  string operation_id = 10;
+}

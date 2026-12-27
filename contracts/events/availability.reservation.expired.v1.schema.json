@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "availability.reservation.expired (v1)",
+  "type": "object",
+  "required": ["reservationId", "bookingId", "hotelId", "roomTypeId", "checkIn", "checkOut", "quantity", "expiredAt"],
+  "properties": {
+    "reservationId": { "type": "string", "format": "uuid" },
+    "bookingId": { "type": "string" },
+    "hotelId": { "type": "string", "format": "uuid" },
+    "roomTypeId": { "type": "string", "format": "uuid" },
+    "checkIn": { "type": "string", "format": "date" },
+    "checkOut": { "type": "string", "format": "date" },
+    "quantity": { "type": "integer", "minimum": 1 },
+    "expiredAt": { "type": "string", "format": "date-time" }
+  }
+}

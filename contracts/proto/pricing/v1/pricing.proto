@@ -1,0 +1,83 @@
+syntax = "proto3";
+
+package staywise.pricing.v1;
+
+service PricingService {
+  rpc GetQuote(GetQuoteRequest) returns (QuoteResponse);
+  rpc GetQuotesForSearch(GetQuotesForSearchRequest) returns (GetQuotesForSearchResponse);
+  rpc GetCancellationAmount(GetCancellationAmountRequest) returns (CancellationAmountResponse);
+}
+
+message NightlyPrice {
+  string stay_date = 1;
+  int64 amount_minor = 2;
+  bool seasonal_override = 3;
+}
+
+message GetQuoteRequest {
+  string hotel_id = 1;
+  string room_type_id = 2;
+  string check_in = 3;
+  string check_out = 4;
+  int32 rooms = 5;
+}
+
+message QuoteResponse {
+  string quote_id = 1;
+  string hotel_id = 2;
+  string room_type_id = 3;
+  string check_in = 4;
+  string check_out = 5;
+  int32 rooms = 6;
+  string currency = 7;
+  repeated NightlyPrice nightly_prices = 8;
+  int64 subtotal_minor = 9;
+  int64 discount_minor = 10;
+  int64 tax_minor = 11;
+  int64 fee_minor = 12;
+  int64 total_minor = 13;
+  string expires_at = 14;
+}
+
+message SearchPriceItem {
+  string hotel_id = 1;
+  string room_type_id = 2;
+}
+
+message GetQuotesForSearchRequest {
+  repeated SearchPriceItem items = 1;
+  string check_in = 2;
+  string check_out = 3;
+  int32 rooms = 4;
+}
+
+message SearchQuoteSummary {
+  string hotel_id = 1;
+  string room_type_id = 2;
+  bool available = 3;
+  string currency = 4;
+  int64 total_minor = 5;
+  int64 avg_nightly_minor = 6;
+}
+
+message GetQuotesForSearchResponse {
+  repeated SearchQuoteSummary results = 1;
+}
+
+message GetCancellationAmountRequest {
+  string hotel_id = 1;
+  string room_type_id = 2;
+  string check_in = 3;
+  int64 total_minor = 4;
+  string currency = 5;
+  int32 cancellation_free_hours = 6;
+  string cancel_at = 7;
+}
+
+message CancellationAmountResponse {
+  int64 refundable_minor = 1;
+  int64 penalty_minor = 2;
+  string currency = 3;
+  bool free_cancellation = 4;
+  string reason = 5;
+}

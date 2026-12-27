@@ -11,8 +11,8 @@
 | 0 | Architecture decisions, monorepo skeleton, local infra (PostgreSQL, RabbitMQ, Redis) | Done |
 | 1 | API Gateway + Identity Service + Hotel Catalog Service (Node.js/TS + Express.js) | Done |
 | 2 | Catalog Outbox publishing + Search Service projection (Node.js/TS + Express.js) | Done |
-| 3 | Availability Service (Node.js/TS gRPC + manager inventory Express HTTP) | Pending |
-| 4 | Pricing Service (Node.js/TS gRPC) | Pending |
+| 3 | Availability Service (Node.js/TS gRPC + manager inventory Express HTTP) | Done |
+| 4 | Pricing Service (Node.js/TS gRPC) | Done |
 | 5 | Search integration (batched gRPC to Availability & Pricing) | Pending |
 | 6 | Booking Service (Saga orchestrator) + Payment Service (mock gRPC) | Pending |
 | 7 | Notification Service + reliable RabbitMQ (Inbox, retry, DLQ) | Pending |

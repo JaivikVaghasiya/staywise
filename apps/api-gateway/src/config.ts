@@ -8,6 +8,7 @@ const envSchema = z.object({
   IDENTITY_SERVICE_URL: z.string().url(),
   CATALOG_SERVICE_URL: z.string().url(),
   SEARCH_SERVICE_URL: z.string().url(),
+  AVAILABILITY_SERVICE_URL: z.string().url(),
   JWT_SECRET: z.string().min(16),
   JWT_ISSUER: z.string().default("staywise-identity"),
   JWT_AUDIENCE: z.string().default("staywise-api"),

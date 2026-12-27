@@ -25,16 +25,20 @@ up-infra:
 	$(COMPOSE) up --no-deps --exit-code-from rabbitmq-init rabbitmq-init
 
 up: up-infra
-	$(COMPOSE) up -d --build --wait identity-service hotel-catalog-service search-service api-gateway
+	$(COMPOSE) up -d --build --wait identity-service hotel-catalog-service search-service availability-service pricing-service api-gateway
 
 migrate:
 	$(COMPOSE) exec -T identity-service npm run migrate
 	$(COMPOSE) exec -T hotel-catalog-service npm run migrate
 	$(COMPOSE) exec -T search-service npm run migrate
+	$(COMPOSE) exec -T availability-service npm run migrate
+	$(COMPOSE) exec -T pricing-service npm run migrate
 
 seed:
 	$(COMPOSE) exec -T identity-service npm run seed
 	$(COMPOSE) exec -T hotel-catalog-service npm run seed
+	$(COMPOSE) exec -T availability-service npm run seed
+	$(COMPOSE) exec -T pricing-service npm run seed
 
 down:
 	$(COMPOSE) down
@@ -56,7 +60,9 @@ typecheck:
 	(cd apps/api-gateway && npm run typecheck) && \
 	(cd services/identity-service && npm run typecheck) && \
 	(cd services/hotel-catalog-service && npm run typecheck) && \
-	(cd services/search-service && npm run typecheck)
+	(cd services/search-service && npm run typecheck) && \
+	(cd services/availability-service && npm run typecheck) && \
+	(cd services/pricing-service && npm run typecheck)
 
 proto-lint:
 	@echo "No .proto files yet (Phase 3+)."
