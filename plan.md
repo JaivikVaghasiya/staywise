@@ -18,7 +18,7 @@
 | 7 | Notification Service + reliable RabbitMQ (Inbox, retry, DLQ) | Done |
 | 8 | Cancellation workflow + Saga recovery worker | Done |
 | 9 | Observability (OpenTelemetry, Jaeger, Prometheus, Grafana) + failure labs | Done |
-| 10 | Hardening, contract checks, and optional extension design | Pending |
+| 10 | Hardening, contract checks, and optional extension design | Done |
 
 ## Target Topology
 

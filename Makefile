@@ -3,22 +3,21 @@
 COMPOSE := docker compose
 PATH_PREFIX := $(HOME)/.nvm/versions/node/v24.15.0/bin
 
-.PHONY: help up up-infra migrate seed down logs ps verify-infra reset typecheck proto-lint proto-gen
+.PHONY: help up up-infra migrate seed down logs ps verify-infra check-contracts typecheck reset
 
 help:
 	@echo "Targets:"
-	@echo "  up-infra      Start postgres, rabbitmq, redis and init exchange"
-	@echo "  up            Start infra and all implemented services"
-	@echo "  migrate       Run database migrations for implemented services"
-	@echo "  seed          Seed deterministic dev data"
-	@echo "  typecheck     Run TypeScript typecheck across services"
-	@echo "  down          Stop containers"
-	@echo "  logs          Tail container logs"
-	@echo "  ps            Show container status"
-	@echo "  verify-infra  Verify DB isolation, RabbitMQ exchange, and Redis"
-	@echo "  reset         Stop containers and wipe named volumes"
-	@echo "  proto-lint    Lint .proto contracts (added Phase 3)"
-	@echo "  proto-gen     Generate TS gRPC stubs (added Phase 3)"
+	@echo "  up-infra         Start postgres, rabbitmq, redis, jaeger, prometheus, grafana"
+	@echo "  up               Start infra and build/start all 9 services (sequential)"
+	@echo "  migrate          Run database migrations for all 8 DB-backed services"
+	@echo "  seed             Seed deterministic users, hotels, inventory, and pricing"
+	@echo "  verify-infra     Verify DB isolation, RabbitMQ exchange, and Redis"
+	@echo "  check-contracts  Validate event JSON schemas, .proto files, OpenAPI, and ports"
+	@echo "  typecheck        Run TypeScript typecheck across all 9 services"
+	@echo "  down             Stop containers"
+	@echo "  logs             Tail container logs"
+	@echo "  ps               Show container status"
+	@echo "  reset            Stop containers and wipe named volumes"
 
 up-infra:
 	$(COMPOSE) up -d --wait postgres rabbitmq redis
@@ -56,8 +55,8 @@ ps:
 verify-infra:
 	./scripts/verify-infra.sh
 
-reset:
-	$(COMPOSE) down -v
+check-contracts:
+	export PATH="$(PATH_PREFIX):$$PATH"; node ./scripts/check-contracts.mjs
 
 typecheck:
 	export PATH="$(PATH_PREFIX):$$PATH"; \
@@ -71,8 +70,5 @@ typecheck:
 	(cd services/booking-service && npm run typecheck) && \
 	(cd services/notification-service && npm run typecheck)
 
-proto-lint:
-	@echo "No .proto files yet (Phase 3+)."
-
-proto-gen:
-	@echo "No .proto files yet (Phase 3+)."
+reset:
+	$(COMPOSE) down -v
