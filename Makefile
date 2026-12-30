@@ -23,9 +23,10 @@ help:
 up-infra:
 	$(COMPOSE) up -d --wait postgres rabbitmq redis
 	$(COMPOSE) up --no-deps --exit-code-from rabbitmq-init rabbitmq-init
+	$(COMPOSE) up -d jaeger prometheus grafana
 
 up: up-infra
-	$(COMPOSE) up -d --build --wait identity-service hotel-catalog-service search-service availability-service pricing-service api-gateway
+	COMPOSE_PARALLEL_LIMIT=1 $(COMPOSE) up -d --build --wait identity-service hotel-catalog-service search-service availability-service pricing-service payment-service booking-service notification-service api-gateway
 
 migrate:
 	$(COMPOSE) exec -T identity-service npm run migrate
@@ -33,6 +34,9 @@ migrate:
 	$(COMPOSE) exec -T search-service npm run migrate
 	$(COMPOSE) exec -T availability-service npm run migrate
 	$(COMPOSE) exec -T pricing-service npm run migrate
+	$(COMPOSE) exec -T payment-service npm run migrate
+	$(COMPOSE) exec -T booking-service npm run migrate
+	$(COMPOSE) exec -T notification-service npm run migrate
 
 seed:
 	$(COMPOSE) exec -T identity-service npm run seed
@@ -62,7 +66,10 @@ typecheck:
 	(cd services/hotel-catalog-service && npm run typecheck) && \
 	(cd services/search-service && npm run typecheck) && \
 	(cd services/availability-service && npm run typecheck) && \
-	(cd services/pricing-service && npm run typecheck)
+	(cd services/pricing-service && npm run typecheck) && \
+	(cd services/payment-service && npm run typecheck) && \
+	(cd services/booking-service && npm run typecheck) && \
+	(cd services/notification-service && npm run typecheck)
 
 proto-lint:
 	@echo "No .proto files yet (Phase 3+)."

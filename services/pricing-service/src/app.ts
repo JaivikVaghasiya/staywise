@@ -3,6 +3,7 @@ import express, { type Express, type NextFunction, type Request, type Response }
 import type { Logger } from "pino";
 import { z } from "zod";
 import type { Config } from "./config.js";
+import { metricsHandler, metricsMiddleware } from "./metrics.js";
 import { PricingError } from "./domain/pricing.js";
 import type { PricingRepository } from "./repository/pricing-repository.js";
 
@@ -31,6 +32,8 @@ export function buildApp({ config, logger, repo, checkReady }: AppDeps): Express
 
   app.disable("x-powered-by");
   app.use(express.json({ limit: "1mb" }));
+  app.use(metricsMiddleware);
+  app.get("/metrics", metricsHandler);
 
   app.use((req: PricingRequest, res: Response, next: NextFunction) => {
     const reqIdHeader = req.headers["x-request-id"];

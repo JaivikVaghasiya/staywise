@@ -13,11 +13,11 @@
 | 2 | Catalog Outbox publishing + Search Service projection (Node.js/TS + Express.js) | Done |
 | 3 | Availability Service (Node.js/TS gRPC + manager inventory Express HTTP) | Done |
 | 4 | Pricing Service (Node.js/TS gRPC) | Done |
-| 5 | Search integration (batched gRPC to Availability & Pricing) | Pending |
-| 6 | Booking Service (Saga orchestrator) + Payment Service (mock gRPC) | Pending |
-| 7 | Notification Service + reliable RabbitMQ (Inbox, retry, DLQ) | Pending |
-| 8 | Cancellation workflow + Saga recovery worker | Pending |
-| 9 | Observability (OpenTelemetry, Jaeger, Prometheus, Grafana) + failure labs | Pending |
+| 5 | Search integration (batched gRPC to Availability & Pricing) | Done |
+| 6 | Booking Service (Saga orchestrator) + Payment Service (mock gRPC) | Done |
+| 7 | Notification Service + reliable RabbitMQ (Inbox, retry, DLQ) | Done |
+| 8 | Cancellation workflow + Saga recovery worker | Done |
+| 9 | Observability (OpenTelemetry, Jaeger, Prometheus, Grafana) + failure labs | Done |
 | 10 | Hardening, contract checks, and optional extension design | Pending |
 
 ## Target Topology

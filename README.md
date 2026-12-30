@@ -32,6 +32,9 @@ All ports bind to `127.0.0.1` only. Internal services (`identity-service`, `hote
 | Service | Port |
 |---|---|
 | API Gateway | `8080` |
+| Jaeger UI (traces) | `16686` |
+| Prometheus (metrics) | `9090` |
+| Grafana (dashboards, `admin`/`staywise`) | `3000` |
 | PostgreSQL | `5433` (container `5432`) |
 | RabbitMQ AMQP | `5672` |
 | RabbitMQ Management UI | `15672` |

@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package staywise.payment.v1;
+
+service PaymentService {
+  rpc AuthorizePayment(AuthorizePaymentRequest) returns (PaymentResponse);
+  rpc CapturePayment(CapturePaymentRequest) returns (PaymentResponse);
+  rpc VoidAuthorization(VoidAuthorizationRequest) returns (PaymentResponse);
+  rpc RefundPayment(RefundPaymentRequest) returns (PaymentResponse);
+  rpc GetPaymentStatus(GetPaymentStatusRequest) returns (PaymentResponse);
+}
+
+enum PaymentStatus {
+  PAYMENT_STATUS_UNSPECIFIED = 0;
+  PAYMENT_STATUS_INITIATED = 1;
+  PAYMENT_STATUS_AUTHORIZED = 2;
+  PAYMENT_STATUS_CAPTURED = 3;
+  PAYMENT_STATUS_VOIDED = 4;
+  PAYMENT_STATUS_REFUNDED = 5;
+  PAYMENT_STATUS_FAILED = 6;
+}
+
+message AuthorizePaymentRequest {
+  string operation_id = 1;
+  string booking_id = 2;
+  int64 amount_minor = 3;
+  string currency = 4;
+  string payment_token = 5;
+}
+
+message CapturePaymentRequest {
+  string operation_id = 1;
+  string payment_id = 2;
+}
+
+message VoidAuthorizationRequest {
+  string operation_id = 1;
+  string payment_id = 2;
+  string reason = 3;
+}
+
+message RefundPaymentRequest {
+  string operation_id = 1;
+  string payment_id = 2;
+  int64 amount_minor = 3;
+  string reason = 4;
+}
+
+message GetPaymentStatusRequest {
+  string payment_id = 1;
+  string operation_id = 2;
+}
+
+message PaymentResponse {
+  string payment_id = 1;
+  string booking_id = 2;
+  int64 amount_minor = 3;
+  int64 refunded_minor = 4;
+  string currency = 5;
+  PaymentStatus status = 6;
+  string provider_ref = 7;
+  string failure_reason = 8;
+  string operation_id = 9;
+}

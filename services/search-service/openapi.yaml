@@ -1,13 +1,13 @@
 openapi: 3.1.0
 info:
   title: StayWise Search Service API
-  version: 1.0.0
+  version: 1.1.0
 servers:
   - url: http://127.0.0.1:8080
 paths:
   /api/v1/hotels/search:
     get:
-      summary: Search published hotels and matching room types
+      summary: Search published hotels with batched live availability & indicative pricing
       parameters:
         - { name: destination, in: query, required: true, schema: { type: string } }
         - { name: checkIn, in: query, schema: { type: string, format: date } }
@@ -16,7 +16,22 @@ paths:
         - { name: rooms, in: query, schema: { type: integer, default: 1 } }
         - { name: propertyType, in: query, schema: { type: string, enum: [HOTEL, RESORT, APARTMENT, HOSTEL, VILLA] } }
         - { name: minRating, in: query, schema: { type: integer, minimum: 1, maximum: 5 } }
-        - { name: amenities, in: query, schema: { type: string, description: Comma-separated amenities } }
+        - { name: amenities, in: query, schema: { type: string } }
+        - { name: minPriceMinor, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: maxPriceMinor, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: sort, in: query, schema: { type: string, enum: [rating_desc, price_asc, price_desc], default: rating_desc } }
       responses:
-        "200": { description: Matching hotels from read model }
+        "200": { description: Matching hotels with availabilityStatus & pricingStatus }
         "400": { description: Validation error }
+  /api/v1/hotels/{hotelId}/availability:
+    get:
+      summary: Live availability and indicative pricing for a single published hotel
+      parameters:
+        - { name: hotelId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: checkIn, in: query, required: true, schema: { type: string, format: date } }
+        - { name: checkOut, in: query, required: true, schema: { type: string, format: date } }
+        - { name: adults, in: query, schema: { type: integer, default: 2 } }
+        - { name: rooms, in: query, schema: { type: integer, default: 1 } }
+      responses:
+        "200": { description: Hotel room types enriched with live availability and indicative price }
+        "404": { description: Published hotel not found }

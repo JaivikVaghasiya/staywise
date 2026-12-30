@@ -4,6 +4,7 @@ import { jwtVerify } from "jose";
 import type { Logger } from "pino";
 import { z } from "zod";
 import type { Config } from "./config.js";
+import { metricsHandler, metricsMiddleware } from "./metrics.js";
 import { AppError, type Principal, type Role } from "./domain/catalog.js";
 import type { CatalogService } from "./service/catalog-service.js";
 
@@ -60,6 +61,8 @@ export function buildApp({ config, logger, catalogService, checkReady }: AppDeps
 
   app.disable("x-powered-by");
   app.use(express.json({ limit: "1mb" }));
+  app.use(metricsMiddleware);
+  app.get("/metrics", metricsHandler);
 
   app.use((req: CatalogRequest, res: Response, next: NextFunction) => {
     const reqIdHeader = req.headers["x-request-id"];

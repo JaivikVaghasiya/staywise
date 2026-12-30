@@ -47,6 +47,53 @@
       "durable": true,
       "auto_delete": false,
       "arguments": {}
+    },
+    {
+      "name": "notification.booking-events",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "notification.booking-events.retry.5s",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "notification.booking-events"
+      }
+    },
+    {
+      "name": "notification.booking-events.retry.30s",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "notification.booking-events"
+      }
+    },
+    {
+      "name": "notification.booking-events.retry.120s",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 120000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "notification.booking-events"
+      }
+    },
+    {
+      "name": "notification.booking-events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
     }
   ],
   "bindings": [
@@ -64,6 +111,38 @@
       "destination": "search.catalog-events.dlq",
       "destination_type": "queue",
       "routing_key": "search.catalog-events.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "staywise.events",
+      "vhost": "/",
+      "destination": "notification.booking-events",
+      "destination_type": "queue",
+      "routing_key": "booking.confirmed",
+      "arguments": {}
+    },
+    {
+      "source": "staywise.events",
+      "vhost": "/",
+      "destination": "notification.booking-events",
+      "destination_type": "queue",
+      "routing_key": "booking.cancelled",
+      "arguments": {}
+    },
+    {
+      "source": "staywise.events",
+      "vhost": "/",
+      "destination": "notification.booking-events",
+      "destination_type": "queue",
+      "routing_key": "booking.failed",
+      "arguments": {}
+    },
+    {
+      "source": "staywise.dlx",
+      "vhost": "/",
+      "destination": "notification.booking-events.dlq",
+      "destination_type": "queue",
+      "routing_key": "notification.booking-events.dlq",
       "arguments": {}
     }
   ]

@@ -3,6 +3,7 @@ import express, { type Express, type NextFunction, type Request, type Response }
 import { jwtVerify } from "jose";
 import type { Logger } from "pino";
 import type { Config } from "./config.js";
+import { metricsHandler, metricsMiddleware } from "./metrics.js";
 
 export interface RateLimiter {
   allow(key: string): Promise<{ allowed: boolean; remaining: number; resetSeconds: number }>;
@@ -26,6 +27,8 @@ export function buildGateway({ config, logger, rateLimiter, checkReady }: Gatewa
 
   app.disable("x-powered-by");
   app.use(express.json({ limit: "1mb" }));
+  app.use(metricsMiddleware);
+  app.get("/metrics", metricsHandler);
 
   app.use(async (req: RequestWithId, res: Response, next: NextFunction) => {
     const reqIdHeader = req.headers["x-request-id"];
@@ -177,6 +180,7 @@ export function buildGateway({ config, logger, rateLimiter, checkReady }: Gatewa
   const searchProxy = proxy(config.SEARCH_SERVICE_URL);
   // Register before /api/v1/hotels/:hotelId so "search" is not matched as a hotelId param.
   app.get("/api/v1/hotels/search", searchProxy);
+  app.get("/api/v1/hotels/:hotelId/availability", searchProxy);
 
   const catalogProxy = proxy(config.CATALOG_SERVICE_URL);
   const availabilityProxy = proxy(config.AVAILABILITY_SERVICE_URL);
@@ -188,6 +192,12 @@ export function buildGateway({ config, logger, rateLimiter, checkReady }: Gatewa
   app.post("/api/v1/hotels/:hotelId/publish", requireJwt, catalogProxy);
   app.post("/api/v1/hotels/:hotelId/room-types", requireJwt, catalogProxy);
   app.patch("/api/v1/hotels/:hotelId/room-types/:roomTypeId", requireJwt, catalogProxy);
+
+  const bookingProxy = proxy(config.BOOKING_SERVICE_URL);
+  app.post("/api/v1/bookings", requireJwt, bookingProxy);
+  app.get("/api/v1/users/me/bookings", requireJwt, bookingProxy);
+  app.get("/api/v1/bookings/:bookingId", requireJwt, bookingProxy);
+  app.post("/api/v1/bookings/:bookingId/cancel", requireJwt, bookingProxy);
 
   app.use((req: RequestWithId, res: Response) => {
     res.status(404).json({

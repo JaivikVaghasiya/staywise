@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "payment.{authorized,captured,failed} (v1)",
+  "type": "object",
+  "required": ["paymentId", "bookingId", "amountMinor", "currency", "status"],
+  "properties": {
+    "paymentId": { "type": "string", "format": "uuid" },
+    "bookingId": { "type": "string" },
+    "amountMinor": { "type": "integer", "minimum": 0 },
+    "currency": { "type": "string" },
+    "status": { "type": "string" },
+    "providerRef": { "type": "string" },
+    "failureReason": { "type": ["string", "null"] }
+  }
+}

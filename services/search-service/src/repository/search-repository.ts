@@ -40,6 +40,32 @@ export interface SearchQuery {
   amenities?: string[];
 }
 
+export interface RoomTypeSearchResult {
+  roomTypeId: string;
+  name: string;
+  maxAdults: number;
+  maxChildren: number;
+  bedType: string;
+  amenities: string[];
+  imageUrls: string[];
+}
+
+export interface HotelSearchResult {
+  hotelId: string;
+  name: string;
+  description: string;
+  propertyType: string;
+  city: string;
+  state: string;
+  country: string;
+  addressLine: string;
+  starRating: number;
+  amenities: string[];
+  imageUrls: string[];
+  cancellationFreeHours: number;
+  roomTypes: RoomTypeSearchResult[];
+}
+
 export class SearchRepository {
   constructor(private readonly pool: pg.Pool) {}
 
@@ -180,37 +206,58 @@ export class SearchRepository {
     `;
 
     const res = await this.pool.query(sql, params);
-    const hotels = new Map<string, Record<string, unknown> & { roomTypes: Array<Record<string, unknown>> }>();
-    for (const r of res.rows) {
-      let entry = hotels.get(r.hotel_id as string);
-      if (!entry) {
-        entry = {
-          hotelId: r.hotel_id,
-          name: r.name,
-          description: r.description,
-          propertyType: r.property_type,
-          city: r.city,
-          state: r.state,
-          country: r.country,
-          addressLine: r.address_line,
-          starRating: r.star_rating,
-          amenities: r.amenities ?? [],
-          imageUrls: r.image_urls ?? [],
-          cancellationFreeHours: r.cancellation_free_hours,
-          roomTypes: [],
-        };
-        hotels.set(r.hotel_id as string, entry);
-      }
-      entry.roomTypes.push({
-        roomTypeId: r.room_type_id,
-        name: r.room_name,
-        maxAdults: r.max_adults,
-        maxChildren: r.max_children,
-        bedType: r.bed_type,
-        amenities: r.room_amenities ?? [],
-        imageUrls: r.room_image_urls ?? [],
-      });
-    }
-    return Array.from(hotels.values());
+    return groupHotelRows(res.rows);
   }
+
+  async getHotelById(hotelId: string, adults: number, rooms: number): Promise<HotelSearchResult | null> {
+    const minAdultsPerRoom = Math.ceil(adults / rooms);
+    const res = await this.pool.query(
+      `SELECT h.hotel_id, h.name, h.description, h.property_type, h.city, h.state, h.country,
+              h.address_line, h.star_rating, h.amenities, h.image_urls, h.cancellation_free_hours,
+              rt.room_type_id, rt.name AS room_name, rt.max_adults, rt.max_children,
+              rt.bed_type, rt.amenities AS room_amenities, rt.image_urls AS room_image_urls
+       FROM hotel_read_models h
+       JOIN room_type_read_models rt ON rt.hotel_id = h.hotel_id AND rt.status = 'ACTIVE'
+       WHERE h.hotel_id = $1 AND h.status = 'PUBLISHED' AND rt.max_adults >= $2
+       ORDER BY rt.name ASC`,
+      [hotelId, minAdultsPerRoom],
+    );
+    const list = groupHotelRows(res.rows);
+    return list[0] ?? null;
+  }
+}
+
+function groupHotelRows(rows: Array<Record<string, unknown>>): HotelSearchResult[] {
+  const hotels = new Map<string, HotelSearchResult>();
+  for (const r of rows) {
+    let entry = hotels.get(r.hotel_id as string);
+    if (!entry) {
+      entry = {
+        hotelId: r.hotel_id as string,
+        name: r.name as string,
+        description: r.description as string,
+        propertyType: r.property_type as string,
+        city: r.city as string,
+        state: r.state as string,
+        country: r.country as string,
+        addressLine: r.address_line as string,
+        starRating: r.star_rating as number,
+        amenities: (r.amenities as string[]) ?? [],
+        imageUrls: (r.image_urls as string[]) ?? [],
+        cancellationFreeHours: r.cancellation_free_hours as number,
+        roomTypes: [],
+      };
+      hotels.set(entry.hotelId, entry);
+    }
+    entry.roomTypes.push({
+      roomTypeId: r.room_type_id as string,
+      name: r.room_name as string,
+      maxAdults: r.max_adults as number,
+      maxChildren: r.max_children as number,
+      bedType: r.bed_type as string,
+      amenities: (r.room_amenities as string[]) ?? [],
+      imageUrls: (r.room_image_urls as string[]) ?? [],
+    });
+  }
+  return Array.from(hotels.values());
 }

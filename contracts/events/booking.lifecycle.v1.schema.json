@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "booking.{created,confirmed,failed,cancelled} (v1)",
+  "type": "object",
+  "required": ["bookingId", "userId", "hotelId", "roomTypeId", "checkIn", "checkOut", "rooms", "status"],
+  "properties": {
+    "bookingId": { "type": "string", "format": "uuid" },
+    "userId": { "type": "string", "format": "uuid" },
+    "hotelId": { "type": "string", "format": "uuid" },
+    "hotelName": { "type": "string" },
+    "roomTypeId": { "type": "string", "format": "uuid" },
+    "roomTypeName": { "type": "string" },
+    "checkIn": { "type": "string", "format": "date" },
+    "checkOut": { "type": "string", "format": "date" },
+    "rooms": { "type": "integer", "minimum": 1 },
+    "totalMinor": { "type": "integer", "minimum": 0 },
+    "currency": { "type": "string" },
+    "refundableMinor": { "type": "integer", "minimum": 0 },
+    "status": { "type": "string" },
+    "failureCode": { "type": ["string", "null"] },
+    "failureReason": { "type": ["string", "null"] }
+  }
+}
